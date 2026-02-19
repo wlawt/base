@@ -137,6 +137,7 @@ base-flashblocks-node = { path = "crates/client/flashblocks-node" }
 base-txpool-rpc = { path = "crates/shared/txpool-rpc" }
 
 # Client
+base-mempool = { path = "crates/client/mempool" }
 base-metering = { path = "crates/client/metering" }
 base-client-cli = { path = "crates/client/cli" }
 base-client-node = { path = "crates/shared/node" }
@@ -222,6 +223,7 @@ reth-execution-types = { git = "https://github.com/paradigmxyz/reth", tag = "v1.
 reth-e2e-test-utils = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
 reth-optimism-forks = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
 reth-rpc-server-types = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
+reth-eth-wire-types = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
 reth-transaction-pool = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
 reth-optimism-txpool = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
 reth-execution-errors = { git = "https://github.com/paradigmxyz/reth", tag = "v1.10.2" }
