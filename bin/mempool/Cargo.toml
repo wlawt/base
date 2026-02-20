@@ -1,0 +1,29 @@
+[package]
+name = "base-mempool-node"
+description = "Base Mempool Node Binary with WAL persistence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# workspace
+base-mempool.workspace = true
+base-cli-utils.workspace = true
+
+# reth
+reth-cli-util.workspace = true
+reth-optimism-node.workspace = true
+reth-optimism-cli = { workspace = true, features = ["otlp"] }
+
+# cli
+clap.workspace = true
+
+[features]
+default = ["jemalloc"]
+jemalloc = ["reth-cli-util/jemalloc", "reth-optimism-cli/jemalloc"]

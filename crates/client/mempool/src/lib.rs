@@ -10,7 +10,7 @@ mod cli;
 pub use cli::MempoolArgs;
 
 mod runner;
-pub use runner::{MempoolExtension, MempoolNodeRunner};
+pub use runner::MempoolNodeRunner;
 
 mod pool;
 pub use pool::WalPool;

@@ -25,6 +25,7 @@ use crate::{
     wal::{TraceId, WalEntry, WalWriter},
 };
 
+/// Transaction pool wrapper that persists transactions to WAL before accepting.
 pub struct WalPool<P: TransactionPool> {
     inner: P,
     wal: Option<WalWriter>,
@@ -38,6 +39,7 @@ where
     P::Transaction: PoolTransaction,
     <P::Transaction as PoolTransaction>::Consensus: Encodable2718,
 {
+    /// Creates a new WAL-enabled pool wrapping the inner pool.
     pub fn new(
         inner: P,
         config: &MempoolConfig,
@@ -67,6 +69,7 @@ where
         Ok(Self { inner, wal, forwarder, lifecycle, metrics })
     }
 
+    /// Returns a reference to the inner pool.
     pub fn inner(&self) -> &P {
         &self.inner
     }

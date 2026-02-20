@@ -1,11 +1,19 @@
+//! Transaction lifecycle event types.
+
 use alloy_primitives::{Address, TxHash};
 use serde::Serialize;
 
 use crate::wal::TraceId;
 
+/// Transaction lifecycle events emitted during processing.
+///
+/// Events are tagged with the transaction's trace ID for end-to-end tracking.
+/// All variants share common fields: `trace_id`, `tx_hash`, `sender`, `node_id`, `timestamp`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "event", rename_all = "SCREAMING_SNAKE_CASE")]
+#[allow(missing_docs)] // Enum variant fields are self-explanatory
 pub enum TxLifecycleEvent {
+    /// Transaction accepted into the mempool.
     NodeAccepted {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -14,6 +22,7 @@ pub enum TxLifecycleEvent {
         timestamp: u64,
     },
 
+    /// Transaction rejected by validation.
     NodeRejected {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -23,6 +32,7 @@ pub enum TxLifecycleEvent {
         reason: String,
     },
 
+    /// Transaction persisted to WAL.
     WalDurable {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -31,6 +41,7 @@ pub enum TxLifecycleEvent {
         timestamp: u64,
     },
 
+    /// Forward to builder attempted.
     ForwardAttempt {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -40,6 +51,7 @@ pub enum TxLifecycleEvent {
         builder_url: String,
     },
 
+    /// Forward acknowledged by builder.
     ForwardAck {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -49,6 +61,7 @@ pub enum TxLifecycleEvent {
         builder_url: String,
     },
 
+    /// Forward rejected by builder.
     ForwardNack {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -59,6 +72,7 @@ pub enum TxLifecycleEvent {
         reason: String,
     },
 
+    /// Transaction replayed from WAL on startup.
     ReplayWal {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -67,6 +81,7 @@ pub enum TxLifecycleEvent {
         timestamp: u64,
     },
 
+    /// Transaction expired or evicted from pool.
     ExpiredOrEvicted {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -75,6 +90,7 @@ pub enum TxLifecycleEvent {
         timestamp: u64,
     },
 
+    /// Transaction replaced by higher-fee transaction.
     Replaced {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -84,6 +100,7 @@ pub enum TxLifecycleEvent {
         replaced_by: TxHash,
     },
 
+    /// Transaction included in a block.
     Included {
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -102,6 +119,7 @@ fn now_secs() -> u64 {
 }
 
 impl TxLifecycleEvent {
+    /// Creates a node accepted event with the current timestamp.
     pub fn node_accepted(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -111,6 +129,7 @@ impl TxLifecycleEvent {
         Self::NodeAccepted { trace_id, tx_hash, sender, node_id, timestamp: now_secs() }
     }
 
+    /// Creates a node rejected event with the current timestamp.
     pub fn node_rejected(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -121,6 +140,7 @@ impl TxLifecycleEvent {
         Self::NodeRejected { trace_id, tx_hash, sender, node_id, timestamp: now_secs(), reason }
     }
 
+    /// Creates a WAL durable event with the current timestamp.
     pub fn wal_durable(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -130,6 +150,7 @@ impl TxLifecycleEvent {
         Self::WalDurable { trace_id, tx_hash, sender, node_id, timestamp: now_secs() }
     }
 
+    /// Creates a forward attempt event with the current timestamp.
     pub fn forward_attempt(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -147,6 +168,7 @@ impl TxLifecycleEvent {
         }
     }
 
+    /// Creates a forward acknowledged event with the current timestamp.
     pub fn forward_ack(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -157,6 +179,7 @@ impl TxLifecycleEvent {
         Self::ForwardAck { trace_id, tx_hash, sender, node_id, timestamp: now_secs(), builder_url }
     }
 
+    /// Creates a forward rejected event with the current timestamp.
     pub fn forward_nack(
         trace_id: TraceId,
         tx_hash: TxHash,
@@ -176,6 +199,7 @@ impl TxLifecycleEvent {
         }
     }
 
+    /// Creates a WAL replay event with the current timestamp.
     pub fn replay_wal(
         trace_id: TraceId,
         tx_hash: TxHash,

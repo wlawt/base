@@ -1,3 +1,5 @@
+//! Write-Ahead Log for transaction persistence.
+
 mod entry;
 pub use entry::{TraceId, WalEntry};
 

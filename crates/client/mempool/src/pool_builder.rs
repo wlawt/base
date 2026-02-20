@@ -6,6 +6,7 @@ use reth_transaction_pool::{PoolTransaction, TransactionPool};
 
 use crate::{MempoolConfig, MempoolMetrics, WalPool};
 
+/// Pool builder that wraps another pool builder with WAL persistence.
 pub struct MempoolPoolBuilder<PB> {
     inner: PB,
     config: MempoolConfig,
@@ -13,10 +14,12 @@ pub struct MempoolPoolBuilder<PB> {
 }
 
 impl<PB> MempoolPoolBuilder<PB> {
+    /// Creates a new mempool pool builder wrapping the inner builder.
     pub fn new(inner: PB, config: MempoolConfig) -> Self {
         Self { inner, config, metrics: Arc::new(MempoolMetrics::default()) }
     }
 
+    /// Sets custom metrics for the pool.
     pub fn with_metrics(mut self, metrics: Arc<MempoolMetrics>) -> Self {
         self.metrics = metrics;
         self

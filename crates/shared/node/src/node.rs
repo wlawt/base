@@ -2,7 +2,7 @@
 
 use reth_node_builder::{
     Node, NodeAdapter, NodeComponentsBuilder,
-    components::{BasicPayloadServiceBuilder, ComponentsBuilder},
+    components::{BasicPayloadServiceBuilder, ComponentsBuilder, PoolBuilder},
     node::{FullNodeTypes, NodeTypes},
     rpc::BasicEngineValidatorBuilder,
 };
@@ -17,8 +17,10 @@ use reth_optimism_payload_builder::config::{OpDAConfig, OpGasLimitConfig};
 use reth_optimism_primitives::OpPrimitives;
 use reth_optimism_rpc::eth::OpEthApiBuilder;
 use reth_optimism_storage::OpStorage;
+use reth_optimism_txpool::OpPooledTx;
 use reth_provider::providers::ProviderFactoryBuilder;
 use reth_rpc_api::eth::RpcTypes;
+use reth_transaction_pool::TransactionPool;
 
 use crate::{BaseAddOns, BaseAddOnsBuilder};
 
@@ -76,6 +78,65 @@ impl BaseNode {
                 self.args.supervisor_http.clone(),
                 self.args.supervisor_safety_level,
             ))
+            .executor(OpExecutorBuilder::default())
+            .payload(BasicPayloadServiceBuilder::new(
+                OpPayloadBuilder::new(compute_pending_block)
+                    .with_da_config(self.da_config.clone())
+                    .with_gas_limit_config(self.gas_limit_config.clone()),
+            ))
+            .network(OpNetworkBuilder::new(disable_txpool_gossip, !discovery_v4))
+            .consensus(OpConsensusBuilder::default())
+    }
+
+    /// Returns a partial components builder without the pool, allowing custom pool configuration.
+    ///
+    /// Call `.pool(your_pool_builder)` on the returned builder to complete configuration.
+    pub fn components_without_pool<Node>(&self) -> ComponentsBuilder<Node, (), (), (), (), ()>
+    where
+        Node: FullNodeTypes<Types: OpNodeTypes>,
+    {
+        ComponentsBuilder::default().node_types::<Node>()
+    }
+
+    /// Returns the payload builder configured for this node.
+    pub fn payload_builder(&self) -> BasicPayloadServiceBuilder<OpPayloadBuilder> {
+        BasicPayloadServiceBuilder::new(
+            OpPayloadBuilder::new(self.args.compute_pending_block)
+                .with_da_config(self.da_config.clone())
+                .with_gas_limit_config(self.gas_limit_config.clone()),
+        )
+    }
+
+    /// Returns the network builder configured for this node.
+    pub fn network_builder(&self) -> OpNetworkBuilder {
+        OpNetworkBuilder::new(self.args.disable_txpool_gossip, !self.args.discovery_v4)
+    }
+
+    /// Returns components with a custom pool builder.
+    ///
+    /// The pool's transaction type must implement [`OpPooledTx`] for compatibility with the
+    /// Optimism payload builder.
+    pub fn with_pool<N, PB>(
+        &self,
+        pool_builder: PB,
+    ) -> ComponentsBuilder<
+        N,
+        PB,
+        BasicPayloadServiceBuilder<OpPayloadBuilder>,
+        OpNetworkBuilder,
+        OpExecutorBuilder,
+        OpConsensusBuilder,
+    >
+    where
+        N: FullNodeTypes<Types: OpNodeTypes>,
+        PB: PoolBuilder<N>,
+        <PB as PoolBuilder<N>>::Pool: TransactionPool<Transaction: OpPooledTx> + Unpin + 'static,
+    {
+        let RollupArgs { disable_txpool_gossip, compute_pending_block, discovery_v4, .. } =
+            self.args;
+        ComponentsBuilder::default()
+            .node_types::<N>()
+            .pool(pool_builder)
             .executor(OpExecutorBuilder::default())
             .payload(BasicPayloadServiceBuilder::new(
                 OpPayloadBuilder::new(compute_pending_block)

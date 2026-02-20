@@ -1,3 +1,5 @@
+//! Transaction lifecycle event tracking.
+
 mod events;
 pub use events::TxLifecycleEvent;
 

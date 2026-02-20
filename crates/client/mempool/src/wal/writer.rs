@@ -1,3 +1,5 @@
+//! WAL writer with background flushing and compaction.
+
 use std::{
     collections::HashSet,
     io::Write,
@@ -13,6 +15,8 @@ use tracing::{debug, error, warn};
 use super::WalEntry;
 use crate::MempoolMetrics;
 
+/// Async WAL writer with background flushing and compaction.
+#[derive(Debug)]
 pub struct WalWriter {
     tx: mpsc::UnboundedSender<WalCommand>,
     pending_hashes: Arc<Mutex<HashSet<TxHash>>>,
@@ -26,6 +30,7 @@ enum WalCommand {
 }
 
 impl WalWriter {
+    /// Creates a new WAL writer and spawns the background task.
     pub fn new(
         wal_path: &Path,
         flush_interval_ms: u64,
@@ -50,6 +55,7 @@ impl WalWriter {
         Ok(Self { tx, pending_hashes })
     }
 
+    /// Appends an entry to the WAL.
     pub fn append(&self, entry: WalEntry) {
         self.pending_hashes.lock().insert(entry.tx_hash);
         if self.tx.send(WalCommand::Append(entry)).is_err() {
@@ -57,19 +63,23 @@ impl WalWriter {
         }
     }
 
+    /// Marks a transaction for removal during compaction.
     pub fn remove(&self, tx_hash: TxHash) {
         self.pending_hashes.lock().remove(&tx_hash);
         let _ = self.tx.send(WalCommand::Remove(tx_hash));
     }
 
+    /// Triggers an immediate flush.
     pub fn flush(&self) {
         let _ = self.tx.send(WalCommand::Flush);
     }
 
+    /// Shuts down the writer task.
     pub fn shutdown(&self) {
         let _ = self.tx.send(WalCommand::Shutdown);
     }
 
+    /// Checks if a transaction hash is pending in the WAL.
     pub fn contains(&self, tx_hash: &TxHash) -> bool {
         self.pending_hashes.lock().contains(tx_hash)
     }

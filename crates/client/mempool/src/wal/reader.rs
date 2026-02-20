@@ -1,12 +1,17 @@
+//! WAL reader for replaying persisted transactions.
+
 use std::{io::Read, path::Path};
 
 use tracing::{debug, warn};
 
 use super::WalEntry;
 
+/// Reads WAL entries from disk.
+#[derive(Debug)]
 pub struct WalReader;
 
 impl WalReader {
+    /// Reads all entries from a WAL file.
     pub fn read_all(wal_path: &Path) -> std::io::Result<Vec<WalEntry>> {
         if !wal_path.exists() {
             return Ok(vec![]);
@@ -48,6 +53,7 @@ impl WalReader {
         Ok(entries)
     }
 
+    /// Replays all entries from a WAL directory.
     pub fn replay(wal_dir: &Path) -> std::io::Result<Vec<WalEntry>> {
         let wal_file = wal_dir.join("mempool.wal");
         Self::read_all(&wal_file)
